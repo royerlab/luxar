@@ -42,7 +42,7 @@ class _PlyElement:
         return np.dtype([(name, "<" + dt) for name, dt in self.properties])
 
 
-_END_HEADER_RE = re.compile(rb"(?:^|\r?\n)end_header[ \t]*(?:\r?\n|$)")
+_END_HEADER_RE = re.compile(rb"(?:^|\r?\n)end_header[ \t]*\r?\n")
 
 
 def _parse_ply_header(raw: bytes) -> tuple[list[_PlyElement], int]:

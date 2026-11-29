@@ -92,7 +92,7 @@ class PlyElement:
         return any(p.is_list for p in self.entries)
 
 
-_END_HEADER_RE = re.compile(rb"(?:^|\r?\n)end_header[ \t]*(?:\r?\n|$)")
+_END_HEADER_RE = re.compile(rb"(?:^|\r?\n)[ \t]*end_header[ \t]*\r?\n")
 
 
 def parse_ply_header(raw: bytes) -> tuple[list[PlyElement], str, int]:

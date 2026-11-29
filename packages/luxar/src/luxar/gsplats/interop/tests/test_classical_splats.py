@@ -237,6 +237,21 @@ class TestReaders:
                 cs.positions, ground_truth.positions, atol=_POSITION_ATOL[fmt]
             )
 
+    def test_ply_end_header_cut_at_head_read_limit_raises(self) -> None:
+        from luxar.gsplats.interop._ply import _read_ply_elements
+
+        # 'end_header' ends exactly at byte 65536, the size of the head read, so
+        # its CRLF terminator falls outside the parsed bytes.
+        start = b"ply\r\nformat binary_little_endian 1.0\r\nelement vertex 1\r\n"
+        start += b"property float x\r\ncomment "
+        end = b"\r\nend_header"
+        header = start + b"x" * (64 * 1024 - len(start) - len(end)) + end
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "boundary.ply"
+            path.write_bytes(header + b"\r\n" + np.float32(1.0).tobytes())
+            with pytest.raises(ValueError, match="end_header"):
+                _read_ply_elements(path)
+
     def test_spz_declares_y_up_others_do_not(self, ground_truth: GroundTruth) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             for fmt in CLASSICAL_FORMATS:

@@ -2349,7 +2349,7 @@ def test_ply_header_ignores_comment_mentioning_end_header(tmp_path: Path) -> Non
     lines = [
         "ply",
         "format ascii 1.0",
-        "comment exported before end_header marker",
+        "comment exported before end_header",
         "element vertex 3",
         "property float x",
         "property float y",
