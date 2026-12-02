@@ -48,17 +48,13 @@ describe('applySceneKiosk', () => {
 
   it.each([false, true])('calls hidePanels only when show_panels is false (%s)', (showPanels) => {
     const hidePanels = vi.fn();
-    const teardown = applySceneKiosk(
-      { enabled: true, show_panels: showPanels },
-      false,
-      () => ({
-        setKeyboardEnabled: vi.fn(),
-        getKeyboardEnabled: () => true,
-        setPointerEnabled: vi.fn(),
-        getPointerEnabled: () => true,
-        hidePanels,
-      })
-    );
+    const teardown = applySceneKiosk({ enabled: true, show_panels: showPanels }, false, () => ({
+      setKeyboardEnabled: vi.fn(),
+      getKeyboardEnabled: () => true,
+      setPointerEnabled: vi.fn(),
+      getPointerEnabled: () => true,
+      hidePanels,
+    }));
     expect(hidePanels).toHaveBeenCalledTimes(showPanels ? 0 : 1);
     teardown.restoreInput();
   });
