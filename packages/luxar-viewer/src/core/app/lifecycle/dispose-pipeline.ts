@@ -7,7 +7,8 @@ import { releaseWorkerPool } from '../../../workers/worker-pool';
 import { disposeConsoleInterceptor } from '../../../utils/console-interceptor';
 import { clearNotifierBackend } from '../../../utils/cross-layer/notifier';
 import { sceneDimsManager } from '../../../scene/scene-dims-manager';
-import { resetViewerContainer } from '../../../utils/viewer-container';
+import { getViewerContainer, resetViewerContainer } from '../../../utils/viewer-container';
+import { setKioskChromeHidden } from '../kiosk/apply-kiosk';
 import type { EventGroup } from '../../../utils/cross-layer/event-group';
 import type { SceneManager } from '../../../scene/scene-manager';
 import type { AnimationController } from '../../../scene/animation/animation-controller';
@@ -199,6 +200,7 @@ export function runDisposePipeline(ports: DisposePipelinePorts): void {
   // Restore the viewer container to document.body and undo any
   // containing-block styles applied to a custom container. Runs after UI
   // teardown so the overlays detach from the (still valid) container first.
+  safeDispose('kioskChrome', () => setKioskChromeHidden(getViewerContainer(), false));
   safeDispose('viewerContainer', () => resetViewerContainer());
 
   // Three-tier singleton teardown. Monitor first (factory wiring holds

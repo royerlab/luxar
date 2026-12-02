@@ -2131,6 +2131,19 @@ describe('LuxarApp', () => {
       );
     });
 
+    it('removes kiosk chrome lockdown on dispose', async () => {
+      await app.init({ canvas: mockCanvas, src: SRC });
+      const internals = app as unknown as {
+        applyKiosk: (config: { ui: { kiosk: { enabled: boolean; show_panels: boolean } } }) => void;
+      };
+      internals.applyKiosk({ ui: { kiosk: { enabled: true, show_panels: false } } });
+      expect(jsdomDocument.body.classList.contains('luxar-kiosk-chrome-hidden')).toBe(true);
+
+      app.dispose();
+
+      expect(jsdomDocument.body.classList.contains('luxar-kiosk-chrome-hidden')).toBe(false);
+    });
+
     it('keeps input locked when kiosk mode is reapplied in one session', async () => {
       await app.init({ canvas: mockCanvas, src: SRC });
       let keyboardEnabled = true;
