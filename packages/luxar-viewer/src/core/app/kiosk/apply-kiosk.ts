@@ -57,6 +57,21 @@ export interface KioskTeardown {
 }
 
 /**
+ * Class that hides the viewer's always-on chrome (the control rail and the
+ * dimension navigation panel) under `show_panels=False`. A class with
+ * `!important` rules (`styles/components/kiosk.css`) rather than calls on
+ * the widgets: the dimension panel is built and re-shown later in a load
+ * than the kiosk pass runs, and a hidden panel keeps playing, so a tour
+ * still advances with no panel on screen.
+ */
+export const KIOSK_CHROME_HIDDEN_CLASS = 'luxar-kiosk-chrome-hidden';
+
+/** Show or hide the rail and dimension panel inside `container`. */
+export function setKioskChromeHidden(container: HTMLElement, hidden: boolean): void {
+  container.classList.toggle(KIOSK_CHROME_HIDDEN_CLASS, hidden);
+}
+
+/**
  * Apply pointer and keyboard permissions independently.
  */
 function applyInputPermissions(mode: KioskMode, ports: KioskPorts): () => void {

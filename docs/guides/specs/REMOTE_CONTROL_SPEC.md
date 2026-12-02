@@ -475,7 +475,7 @@ scene.viewer_config.ui.kiosk = KioskConfig(
     enabled=True,
     allow_pointer=False,      # ignore pointer/wheel/touch on the canvas
     allow_keyboard=False,     # ignore the keyboard entirely
-    show_panels=False,        # no rail, no panels, no dataset browser
+    show_panels=False,        # no rail, no dimension bar, no panels, no dataset browser
     watchdog_reload=True,     # reload on GPU context / device loss
     watchdog_grace_s=10.0,    # ... but only after recovery has had its chance
 )
@@ -491,6 +491,11 @@ recovered the same way, by rebuilding the renderer on a fresh device, and the
 same grace period gives that its chance; embedders see the stages as the
 `webgpu-device-lost`, `webgpu-device-restored` and `webgpu-device-unrecoverable`
 events.
+
+`show_panels=False` hides the control rail and the dimension navigation bar
+through a class on the viewer container (`luxar-kiosk-chrome-hidden`), so a bar
+that shows itself later in a load stays hidden; a hidden bar keeps playing, so
+an auto-advancing tour still moves on.
 
 `?kiosk` on the URL is a hard override for a display whose store predates the
 block. It can **lock** such a display and deliberately cannot unlock one: a URL

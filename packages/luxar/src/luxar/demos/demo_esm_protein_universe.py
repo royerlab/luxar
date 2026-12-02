@@ -88,6 +88,7 @@ Usage:
     python -m luxar.demos.demo_esm_protein_universe --kiosk   # the exhibit display (see KIOSK_*)
     python -m luxar.demos.demo_esm_protein_universe --kiosk --aspect 48/9 --text-scale 1.5
     python -m luxar.demos.demo_esm_protein_universe --kiosk --auto-advance 0   # no auto-advance
+    python -m luxar.demos.demo_esm_protein_universe --kiosk --hide-controls   # no rail, no slider bar
     python -m luxar.demos.demo_esm_protein_universe --coords X.parquet --annotations Y.parquet
 
 Screen shape and pace:
@@ -190,7 +191,9 @@ from luxar.core.viewer_config import (
     Chapter,
     ControlPanelConfig,
     EnvironmentConfig,
+    KioskConfig,
     LaunchConfig,
+    UIConfig,
     ViewerConfig,
     Waypoint,
 )
@@ -3442,6 +3445,17 @@ KIOSK_LAUNCH = LaunchConfig(renderer="webgpu", workers=16, prefetch=12)
 #: A silent wall uses this minimum; `--auto-advance` overrides it.
 #: Re-measure when the scripts change (`ffprobe` the store's narration_*/audio.mp3).
 KIOSK_AUTO_ADVANCE_S = 20.0
+#: The lockdown `--hide-controls` writes: no control rail and no dimension
+#: bar (on a small wall they cover a fifth of the screen), and a reload if the
+#: GPU is lost for good. Pointer and keyboard stay live, so whoever runs the
+#: machine can still step in; visitors drive the tour from the tablet.
+KIOSK_HIDDEN_CONTROLS = KioskConfig(
+    enabled=True,
+    allow_pointer=True,
+    allow_keyboard=True,
+    show_panels=False,
+    watchdog_reload=True,
+)
 #: Shape the default layout is drawn for (and its caption laid out on).
 DEFAULT_ASPECT = 16 / 9
 
@@ -3699,6 +3713,7 @@ def _viewer_config(
     control_panel: ControlPanelConfig | None = None,
     text_scale: float | None = None,
     animation: list[AnimationConfig] | None = None,
+    hide_controls: bool = False,
 ) -> ViewerConfig:
     # Based on the Swiss-Prot tour's kiosk settings, with a different dolly,
     # natural drag pinned on, and render quality selected by `high_quality`.
@@ -3762,6 +3777,7 @@ def _viewer_config(
         density_guard_enabled=False if kiosk else None,
         text_scale=reading_text_scale(kiosk, text_scale),
         launch=KIOSK_LAUNCH if kiosk else None,
+        ui=UIConfig(kiosk=KIOSK_HIDDEN_CONTROLS) if hide_controls else None,
         environment=EnvironmentConfig(source="scene", probe="auto"),
         waypoints=waypoints,
         # Auto-advance, when asked for: the story dimension's own playback
@@ -4135,6 +4151,7 @@ def build_universe_scene(
     aspect: float | None = None,
     text_scale: float | None = None,
     auto_advance_s: float | None = None,
+    hide_controls: bool = False,
 ) -> int:
     """Write the universe scene. Returns the number of clusters in the backdrop.
 
@@ -4149,6 +4166,8 @@ def build_universe_scene(
     ``auto_advance_s`` sets the minimum seconds per stop
     (:func:`story_auto_advance`); on-arrival narration can extend a stop
     through its clip's end. ``None`` leaves it to the visitor.
+    ``hide_controls`` writes :data:`KIOSK_HIDDEN_CONTROLS`: no rail and no
+    dimension bar on the display.
     """
     layout = layout_for(aspect, kiosk, text_scale)
     n = len(universe)
@@ -4247,6 +4266,7 @@ def build_universe_scene(
             animation=story_auto_advance(dims, auto_advance_s)
             if auto_advance_s
             else None,
+            hide_controls=hide_controls,
         )
 
     with asection("Writing to Zarr"):
@@ -4404,6 +4424,8 @@ def main() -> None:
     # The exhibit display: reading text at 0.8x, no Density Guard, and the
     # WebGPU / 16-worker / 12-fetch machine settings for the exported package.
     kiosk = "--kiosk" in sys.argv
+    # A wall with nothing but the scene on it (see KIOSK_HIDDEN_CONTROLS).
+    hide_controls = "--hide-controls" in sys.argv
     try:
         layout_args = parse_layout_args(kiosk)
     except ValueError as e:
@@ -4428,6 +4450,7 @@ def main() -> None:
         high_quality=high_quality,
         permission_note=permission_note,
         kiosk=kiosk,
+        hide_controls=hide_controls,
         **layout_args,
     )
     if "--no-serve" in sys.argv:

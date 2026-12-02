@@ -9,7 +9,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { startKioskWatchdog } from '../../../../../core/app/kiosk/watchdog';
-import { applyKioskMode } from '../../../../../core/app/kiosk/apply-kiosk';
+import {
+  applyKioskMode,
+  KIOSK_CHROME_HIDDEN_CLASS,
+  setKioskChromeHidden,
+} from '../../../../../core/app/kiosk/apply-kiosk';
 import { KIOSK_MODE_OFF, resolveKioskMode } from '../../../../../config/kiosk';
 
 afterEach(() => {
@@ -330,5 +334,30 @@ describe('applyKioskMode', () => {
     expect(reload).not.toHaveBeenCalled();
     expect(onRecovered).toHaveBeenCalledTimes(1);
     watchdog.dispose();
+  });
+});
+
+describe('setKioskChromeHidden', () => {
+  /** A container stub: this suite runs without a DOM. */
+  function stubContainer(): { el: HTMLElement; classes: Set<string> } {
+    const classes = new Set<string>();
+    const classList = {
+      toggle: (name: string, force: boolean) => {
+        if (force) classes.add(name);
+        else classes.delete(name);
+        return force;
+      },
+    };
+    return { el: { classList } as unknown as HTMLElement, classes };
+  }
+
+  it('hides the rail and dimension panel by class, and shows them again', () => {
+    const { el, classes } = stubContainer();
+    setKioskChromeHidden(el, true);
+    // Idempotent: the kiosk pass re-runs on every load.
+    setKioskChromeHidden(el, true);
+    expect([...classes]).toEqual([KIOSK_CHROME_HIDDEN_CLASS]);
+    setKioskChromeHidden(el, false);
+    expect(classes.size).toBe(0);
   });
 });
