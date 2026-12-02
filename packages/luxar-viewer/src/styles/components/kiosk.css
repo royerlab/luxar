@@ -1,0 +1,12 @@
+/**
+ * Kiosk lockdown (`ui.kiosk.show_panels = false`, or `?kiosk`): no control
+ * rail, its first-run hint, or dimension navigation panel. The class is set on the viewer
+ * container by `core/app/kiosk/apply-kiosk.ts`. `!important` because the
+ * dimension panel shows itself with an inline style later in a load; the
+ * hidden panel keeps playing, so a tour still advances.
+ */
+.luxar-kiosk-chrome-hidden .luxar-control-rail,
+.luxar-kiosk-chrome-hidden .luxar-control-rail-hint,
+.luxar-kiosk-chrome-hidden .luxar-dimension-sliders {
+  display: none !important;
+}

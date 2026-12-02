@@ -1164,6 +1164,27 @@ def test_kiosk_build_carries_the_exhibit_display_settings() -> None:
     assert default.launch is None
 
 
+def test_hide_controls_locks_only_the_panels() -> None:
+    """`--hide-controls`: no rail or dimension bar, input kept, reload on GPU loss."""
+    vc = demo._viewer_config(
+        [], (0.0, 0.0, 100.0), auto_rotate=True, audio=False, kiosk=True,
+        hide_controls=True,
+    )  # fmt: skip
+    assert vc.ui is not None
+    assert vc.ui.to_dict()["kiosk"] == {
+        "allow_keyboard": True,
+        "allow_pointer": True,
+        "enabled": True,
+        "show_panels": False,
+        "watchdog_reload": True,
+    }
+    # Off unless asked for: the lobby and exhibit builds keep their rail.
+    kiosk = demo._viewer_config(
+        [], (0.0, 0.0, 100.0), auto_rotate=True, audio=False, kiosk=True
+    )
+    assert kiosk.ui is None
+
+
 def test_detector_noise_is_shot_noise_only_in_every_build() -> None:
     for kiosk in (False, True):
         vc = demo._viewer_config(

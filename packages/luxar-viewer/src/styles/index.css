@@ -33,6 +33,7 @@
 @import './components/select-menu.css';
 @import './components/overlay-layer.css';
 @import './components/audio-gate.css';
+@import './components/kiosk.css';
 /* Add additional component styles here as needed. */
 @import './components/performance-monitor.css';
 
