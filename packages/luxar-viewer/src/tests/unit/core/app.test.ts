@@ -142,7 +142,7 @@ vi.stubGlobal('window', {
 vi.stubGlobal('document', {
   addEventListener: mockAddEventListener,
   removeEventListener: mockRemoveEventListener,
-  body: {},
+  body: { classList: jsdomDocument.body.classList, style: jsdomDocument.body.style },
   hidden: false,
   // A real document always has a string here; the tab-title helpers read it
   // back before overwriting it.
