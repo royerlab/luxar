@@ -8,6 +8,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { OPEN_DATASET_BROWSER_EVENT } from '../../../core/app/interaction/canvas-actions';
+import { KIOSK_CHROME_HIDDEN_CLASS } from '../../../core/app/kiosk/apply-kiosk';
 
 const jsdomDocument = document;
 const ownershipMocks = vi.hoisted(() => ({ install: vi.fn() }));
@@ -2137,11 +2138,11 @@ describe('LuxarApp', () => {
         applyKiosk: (config: { ui: { kiosk: { enabled: boolean; show_panels: boolean } } }) => void;
       };
       internals.applyKiosk({ ui: { kiosk: { enabled: true, show_panels: false } } });
-      expect(jsdomDocument.body.classList.contains('luxar-kiosk-chrome-hidden')).toBe(true);
+      expect(jsdomDocument.body.classList.contains(KIOSK_CHROME_HIDDEN_CLASS)).toBe(true);
 
       app.dispose();
 
-      expect(jsdomDocument.body.classList.contains('luxar-kiosk-chrome-hidden')).toBe(false);
+      expect(jsdomDocument.body.classList.contains(KIOSK_CHROME_HIDDEN_CLASS)).toBe(false);
     });
 
     it('keeps input locked when kiosk mode is reapplied in one session', async () => {
