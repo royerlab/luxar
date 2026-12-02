@@ -18,7 +18,9 @@ const widgets = [
 describe('kiosk chrome CSS', () => {
   it('hides the mounted rail, its sibling hint, and dimension bar', () => {
     const selectors = widgets.map(([source, className]) => {
-      expect(read(source)).toMatch(new RegExp(`className\\s*=\\s*['"][^'"]*\\b${className}\\b`));
+      expect(read(source)).toMatch(
+        new RegExp(`className\\s*=\\s*['"][^'"]*\\b${className}(?:\\s|['"])`)
+      );
       return `.${KIOSK_CHROME_HIDDEN_CLASS} .${className}`;
     });
     const css = stripComments(read('styles/components/kiosk.css'));
