@@ -306,10 +306,12 @@ def test_pending_upload_flag_matches_the_file_lists():
 def test_h2afva_has_light_default_and_full_variant():
     """The 5.9 GB timelapse ships as an opt-in; the demo default is the light cut."""
     variants = load_manifest()["datasets"]["h2afva"]["variants"]
-    assert set(variants) == {"51tp", "253tp"}
+    assert set(variants) == {"51tp", "253tp", "253tp_perframe"}
     assert variants["51tp"]["default"] is True
     assert variants["253tp"]["default"] is False
+    assert variants["253tp_perframe"]["default"] is False
     assert variants["253tp"]["approx_bytes"] > variants["51tp"]["approx_bytes"]
+    assert variants["253tp_perframe"]["approx_bytes"] > variants["51tp"]["approx_bytes"]
 
 
 def test_gaia_is_local_compute_not_hosted():

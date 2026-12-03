@@ -217,13 +217,13 @@
     "zenodo_modified": "2026-09-23T17:29:02.977879+00:00"
   },
   "h2afva": {
-    "deposition": "22807312",
-    "doi": "10.5281/zenodo.22807312",
+    "deposition": "24377136",
+    "doi": "10.5281/zenodo.24377136",
     "title": "Zebrafish embryogenesis, histone-labelled nuclei: 253-timepoint light-sheet timelapse as Gaussian splats (with a lighter 51-timepoint fit)",
     "license": "cc-by-4.0",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "language": "eng",
-    "publication_date": "2026-09-17",
+    "publication_date": "2026-11-19",
     "keywords": [
       "Gaussian splatting",
       "light-sheet microscopy",
@@ -270,9 +270,9 @@
       "code:codeRepository": "https://github.com/royerlab/luxar"
     },
     "submitted": true,
-    "description_sha256": "05635760271cd5571f932a79a24e829be74805e82e40a5d86b0e57cc4e41e8d3",
-    "description_chars": 6297,
-    "zenodo_modified": "2026-09-23T17:29:25.744090+00:00"
+    "description_sha256": "24c7c4d01ddf2b9a1b9f6774adf5aacdede5121e5f4108f88b086507f42c91e5",
+    "description_chars": 8715,
+    "zenodo_modified": "2026-12-03T19:27:44.956873+00:00"
   },
   "droso-timelapse": {
     "deposition": "22804386",
@@ -540,5 +540,5 @@
     "description_chars": 22042,
     "zenodo_modified": "2026-09-23T17:29:40.683848+00:00"
   },
-  "_captured_utc": "2026-10-26T04:53:57Z"
+  "_captured_utc": "2026-12-03T20:19:18Z"
 }

@@ -23,8 +23,8 @@
     "h2afva": {
       "title": "Zebrafish embryogenesis, histone-labelled nuclei: 253-timepoint light-sheet timelapse as Gaussian splats (with a lighter 51-timepoint fit)",
       "license": "cc-by-4.0",
-      "zenodo_doi": "10.5281/zenodo.22807312",
-      "zenodo_record": "22807312",
+      "zenodo_doi": "10.5281/zenodo.24377136",
+      "zenodo_record": "24377136",
       "zenodo_conceptdoi": "10.5281/zenodo.21912283",
       "base_url": null,
       "published": true
@@ -630,6 +630,18 @@
                 "46621b393d4a49421987ee400ce0be08b73d4da03441230bc6f59ff31917214e",
                 "77d42e8478e6ac581c801915ef31c94eba736fe0560f60cf4356462c3eb2db35"
               ]
+            }
+          ]
+        },
+        "253tp_perframe": {
+          "default": false,
+          "approx_bytes": 4864549043,
+          "note": "Full 253-timepoint timelapse fitted per frame, one part per timepoint \u2014 opt-in (large download).",
+          "files": [
+            {
+              "name": "h2afva_253tp_perframe.gsplats.zarr.zip",
+              "sha256": "27ec4752cdd028b6cec4036f1c3f2d20d5f96cc102cd000905ae1f36d372c7fe",
+              "bytes": 4864549043
             }
           ]
         }
