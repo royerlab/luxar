@@ -1076,7 +1076,7 @@ is credited on the recording itself:
 |---|---|---|
 | Permissively licensed (CC-BY, CC0, public domain) | 51 files, 1.4 GiB | [10.5281/zenodo.21912279](https://doi.org/10.5281/zenodo.21912279) |
 | ShareAlike (CC BY-SA 4.0) | 3 files, 20 MiB | [10.5281/zenodo.21912281](https://doi.org/10.5281/zenodo.21912281) |
-| Zebrafish histone timelapse (253 + 51 timepoints) | 2 files, 6.5 GiB | [10.5281/zenodo.21912283](https://doi.org/10.5281/zenodo.21912283) |
+| Zebrafish histone timelapse (253 + 51 timepoints) | 3 files, 11.0 GiB | [10.5281/zenodo.21912283](https://doi.org/10.5281/zenodo.21912283) |
 | *Drosophila* embryogenesis (500 timepoints) | 1 file, 1.1 GiB | [10.5281/zenodo.22118694](https://doi.org/10.5281/zenodo.22118694) |
 
 These records cover 27 of the 33 demo datasets. Those 33 are the datasets tracked
