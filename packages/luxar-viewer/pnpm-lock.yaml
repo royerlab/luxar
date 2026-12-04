@@ -36,7 +36,7 @@ importers:
         version: 0.185.1
       zarrita:
         specifier: ^0.7.5
-        version: 0.7.6
+        version: 0.7.7
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -1946,8 +1946,8 @@ packages:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
     engines: {node: '>=10'}
 
-  zarrita@0.7.6:
-    resolution: {integrity: sha512-PuPZ/3AClcDXWt5E6zrY3BZoj4PgV+SShRm0lWvsx3qQEsAOvSpVqlpHXv68H+JHpz8MghnGU+6ydf832F2ovw==}
+  zarrita@0.7.7:
+    resolution: {integrity: sha512-OxqPFBEHbqtupl3Y9ZX37nXrAbk0UljXdr6ykHiFaz/1vXnb9/EYHXCWjPQ3syc4Ssdu//s8INVgeJHThMF8dA==}
 
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
@@ -3559,7 +3559,7 @@ snapshots:
 
   yocto-queue@0.1.0: {}
 
-  zarrita@0.7.6:
+  zarrita@0.7.7:
     dependencies:
       '@zarrita/storage': 0.2.1
       numcodecs: 0.3.2
