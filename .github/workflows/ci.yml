@@ -904,7 +904,7 @@ jobs:
 
       - name: Cache cargo build
         if: (needs.changes.outputs.dom_ts != 'false' || needs.changes.outputs.dom_rust != 'false')
-        uses: Swatinem/rust-cache@c8037a86dde8214a8310e9f54a8fc61ab362aa31 # v2
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         with:
           workspaces: packages/luxar-viewer/src/wasm/rust
 
@@ -1051,7 +1051,7 @@ jobs:
 
       - name: Cache cargo build
         if: (needs.changes.outputs.dom_ts != 'false' || needs.changes.outputs.dom_rust != 'false')
-        uses: Swatinem/rust-cache@c8037a86dde8214a8310e9f54a8fc61ab362aa31 # v2
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         with:
           workspaces: packages/luxar-viewer/src/wasm/rust
 
@@ -1157,7 +1157,7 @@ jobs:
 
       - name: Cache cargo build
         if: (needs.changes.outputs.dom_py != 'false' || needs.changes.outputs.dom_ts != 'false' || needs.changes.outputs.dom_rust != 'false')
-        uses: Swatinem/rust-cache@c8037a86dde8214a8310e9f54a8fc61ab362aa31 # v2
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         with:
           workspaces: packages/luxar-viewer/src/wasm/rust
 
@@ -1503,7 +1503,7 @@ jobs:
           # Dispatched runs test the captured dev commit; empty on push/PR == default.
           ref: ${{ needs.changes.outputs.dev_sha || '' }}
 
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: needs.changes.outputs.dom_go != 'false'
         with:
           go-version: '1.27'

@@ -25,7 +25,7 @@ import { installStoryWaypoints } from './app/camera/install-waypoints';
 import { ControlClient, ViewerNotReadyError } from './app/control/control-client';
 import { extractRenderingOverrides } from '../config/zarr-bridge/viewer-config-utils';
 import { replaceBrowserDataSourceUrl } from '../config/url-params';
-import { applySceneKiosk } from './app/kiosk/apply-kiosk';
+import { applySceneKiosk, setKioskChromeHidden } from './app/kiosk/apply-kiosk';
 import { installSceneAudio } from './app/viewer-config/install-audio';
 import { DatasetSession } from './app/dataset/dataset-session';
 import { extractControlPanelConfig } from '../config/zarr-bridge/control-panel';
@@ -58,7 +58,7 @@ import type { LabelLoader, ImageLabelLoader } from '../data/loaders';
 import { EventGroup } from '../utils/cross-layer/event-group';
 import { installCanvasGestureOwnership } from './app/interaction/canvas-gesture-ownership';
 import { installContextMenuOwnership } from './app/interaction/context-menu-ownership';
-import { setViewerContainer } from '../utils/viewer-container';
+import { getViewerContainer, setViewerContainer } from '../utils/viewer-container';
 import { assertBrowserEnvironment, assertThreeRevision } from './app/init/environment-guards';
 import { applyModuleOverrides } from './app/init/module-overrides';
 import { runInitPipeline, type InitPipelineResult } from './app/init/pipeline';
@@ -679,6 +679,8 @@ export class LuxarApp {
     this.kioskInputRestore?.();
     this.kioskInputRestore = null;
     session.setKioskTeardown(null);
+    // Re-applied on every load, so a switch to an unlocked scene shows them again.
+    setKioskChromeHidden(getViewerContainer(), false);
     const teardown = applySceneKiosk(viewerConfig?.ui?.kiosk, this.options?.kiosk === true, () => ({
       setKeyboardEnabled: (enabled) => this.inputHandler.setEnabled(enabled),
       getKeyboardEnabled: () => this.inputHandler.isEnabled(),
@@ -688,6 +690,7 @@ export class LuxarApp {
         this.renderingControls.hide();
         this.scaleBar?.hide();
         this.layersPanel?.hide();
+        setKioskChromeHidden(getViewerContainer(), true);
       },
       canvas: this.sceneManager.renderer?.domElement,
       onDeviceLost: (listener) => this.onWebGPUDeviceLost(listener),

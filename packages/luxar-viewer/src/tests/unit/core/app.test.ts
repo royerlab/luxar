@@ -8,6 +8,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { OPEN_DATASET_BROWSER_EVENT } from '../../../core/app/interaction/canvas-actions';
+import { KIOSK_CHROME_HIDDEN_CLASS } from '../../../core/app/kiosk/apply-kiosk';
 
 const jsdomDocument = document;
 const ownershipMocks = vi.hoisted(() => ({ install: vi.fn() }));
@@ -142,7 +143,7 @@ vi.stubGlobal('window', {
 vi.stubGlobal('document', {
   addEventListener: mockAddEventListener,
   removeEventListener: mockRemoveEventListener,
-  body: {},
+  body: { classList: jsdomDocument.body.classList, style: jsdomDocument.body.style },
   hidden: false,
   // A real document always has a string here; the tab-title helpers read it
   // back before overwriting it.
@@ -2129,6 +2130,19 @@ describe('LuxarApp', () => {
         'webglcontextlost',
         canvas.addEventListener.mock.calls.find((call) => call[0] === 'webglcontextlost')?.[1]
       );
+    });
+
+    it('removes kiosk chrome lockdown on dispose', async () => {
+      await app.init({ canvas: mockCanvas, src: SRC });
+      const internals = app as unknown as {
+        applyKiosk: (config: { ui: { kiosk: { enabled: boolean; show_panels: boolean } } }) => void;
+      };
+      internals.applyKiosk({ ui: { kiosk: { enabled: true, show_panels: false } } });
+      expect(jsdomDocument.body.classList.contains(KIOSK_CHROME_HIDDEN_CLASS)).toBe(true);
+
+      app.dispose();
+
+      expect(jsdomDocument.body.classList.contains(KIOSK_CHROME_HIDDEN_CLASS)).toBe(false);
     });
 
     it('keeps input locked when kiosk mode is reapplied in one session', async () => {

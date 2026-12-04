@@ -122,8 +122,10 @@ RECORDS = {
             "51-timepoint fit)"
         ),
         "license": "cc-by-4.0",
-        "zenodo_doi": "10.5281/zenodo.22807312",
-        "zenodo_record": "22807312",
+        # v2.1.0 (published 2026-11-19) added h2afva_253tp_perframe; the 51tp
+        # and 253tp files carry over byte-identical, so their pins still hold.
+        "zenodo_doi": "10.5281/zenodo.24377136",
+        "zenodo_record": "24377136",
         "zenodo_conceptdoi": "10.5281/zenodo.21912283",
         "base_url": None,
         "published": True,
@@ -622,6 +624,21 @@ DATASETS: dict[str, dict] = {
                 default=False,
                 approx_bytes=5_871_976_827,
                 note="Full 253-timepoint timelapse — opt-in (large download).",
+            ),
+            # Added in record v2.1.0 (2026-11-19). An INDEPENDENT refit, not a
+            # derivative of 253tp: each timepoint planned and fitted on its own
+            # (hifi preset, floor 1.45, <= 2M splats per timepoint, luxar
+            # b9a59f8) and stacked as one partition part per timepoint, so a
+            # time step loads exactly one part. Its amplitudes are in raw units;
+            # 253tp's are normalised, so their PSNR is only comparable at a
+            # best-fit gain (within 0.5 dB on five frames).
+            "253tp_perframe": dict(
+                default=False,
+                approx_bytes=4_864_549_043,
+                note=(
+                    "Full 253-timepoint timelapse fitted per frame, one part per "
+                    "timepoint — opt-in (large download)."
+                ),
             ),
         },
     ),
