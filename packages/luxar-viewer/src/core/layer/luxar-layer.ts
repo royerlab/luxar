@@ -895,9 +895,9 @@ export class LuxarLayer {
    * Push {@link exposure} onto any material that has not received it yet.
    *
    * The authored opacity is captured per material the first time that material
-   * is seen, so repeated calls compose against the original rather than
-   * compounding. Materials arriving with a later chunk are picked up on the
-   * next call.
+   * is seen and carried through Luxar's reconstructing clones, so repeated
+   * calls compose against the original rather than compounding. Materials
+   * arriving with a later chunk are picked up on the next call.
    */
   private applyExposure(): void {
     const root = this.rootGroup;
@@ -915,8 +915,10 @@ export class LuxarLayer {
         // "authored" one — permanently, in the WeakMap. That is the likely case
         // rather than the exotic one: `update()` re-asserts exposure on nodes
         // the moment they commit, which is exactly when they start fading in.
-        base = (mesh.userData._lodFadeBase as number | undefined) ?? readOpacity(mat);
+        const authored = mat.userData._layerAuthoredOpacity as number | undefined;
+        base = authored ?? (mesh.userData._lodFadeBase as number | undefined) ?? readOpacity(mat);
         this.authoredOpacity.set(mat, base);
+        mat.userData._layerAuthoredOpacity = base;
       } else if (this.appliedExposure.get(mat) === this.exposure) {
         return; // already at this exposure
       }
@@ -934,10 +936,9 @@ export class LuxarLayer {
   /**
    * Push {@link gain} onto any material that has not received it yet.
    *
-   * The authored intensity/offset are kept in `material.userData` rather than a
-   * side table, because an LOD fade clones a material (uniforms and userData
-   * both) — a clone made after a gain would otherwise capture the gained value
-   * as authored and apply the gain twice.
+   * The authored intensity/offset are kept in `material.userData` and carried
+   * through each Luxar material's custom clone. A clone made after a gain must
+   * not capture the gained value as authored and apply the gain twice.
    */
   private applyGain(): void {
     const root = this.rootGroup;

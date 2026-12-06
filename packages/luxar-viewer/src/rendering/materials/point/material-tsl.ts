@@ -37,7 +37,11 @@ import {
   type PointTSLConfig,
   type PointTSLNodes,
 } from './shader-tsl';
-import { copyRuntimeUniforms, POINT_RUNTIME_UNIFORMS } from '../_shared/runtime-uniforms';
+import {
+  copyLayerAuthoredValues,
+  copyRuntimeUniforms,
+  POINT_RUNTIME_UNIFORMS,
+} from '../_shared/runtime-uniforms';
 import { applySharedVisualTSLGraph } from '../_shared/shared-graph-tsl';
 import { copyTSLNodeOverride } from '../_shared/tsl-node-override';
 import type { PointMaterialConfig } from './material-glsl';
@@ -609,6 +613,7 @@ export class PointTSLMaterial
 
     copyTSLNodeOverride(this, cloned);
 
+    copyLayerAuthoredValues(this, cloned);
     return cloned as this;
   }
 

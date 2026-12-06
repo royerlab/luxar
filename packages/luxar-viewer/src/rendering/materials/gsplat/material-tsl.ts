@@ -42,7 +42,11 @@ import {
   type GSplatTSLConfig,
   type GSplatTSLNodes,
 } from './shader-tsl';
-import { copyRuntimeUniforms, GSPLAT_RUNTIME_UNIFORMS } from '../_shared/runtime-uniforms';
+import {
+  copyLayerAuthoredValues,
+  copyRuntimeUniforms,
+  GSPLAT_RUNTIME_UNIFORMS,
+} from '../_shared/runtime-uniforms';
 import { applySharedVisualTSLGraph } from '../_shared/shared-graph-tsl';
 import { copyTSLNodeOverride } from '../_shared/tsl-node-override';
 import type { GSplatMaterialConfig } from './material-glsl';
@@ -652,6 +656,7 @@ export class GSplatTSLMaterial
 
     copyTSLNodeOverride(this, cloned);
 
+    copyLayerAuthoredValues(this, cloned);
     return cloned as this;
   }
 

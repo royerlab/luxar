@@ -27,6 +27,11 @@ import { PointMaterial } from '../../../rendering/materials/point/material-glsl'
 import { LineMaterial } from '../../../rendering/materials/line/material-glsl';
 import { GSplatMaterial } from '../../../rendering/materials/gsplat/material-glsl';
 import { MeshMaterial } from '../../../rendering/materials/mesh/material-glsl';
+import { GSplatTSLMaterial } from '../../../rendering/materials/gsplat/material-tsl';
+import { PointTSLMaterial } from '../../../rendering/materials/point/material-tsl';
+import { LineTSLMaterial } from '../../../rendering/materials/line/material-tsl';
+import { MeshTSLMaterial } from '../../../rendering/materials/mesh/material-tsl';
+import { applyLodFade } from '../../../scene/lod-fade';
 import { stampLadderComplete } from '../../../data/scene-loader/commit/stamp-view-version';
 
 // The layer's only browser requirement: these must exist.
@@ -1818,6 +1823,26 @@ describe('LuxarLayer', () => {
       expect(opacityOf(mesh)).toBeCloseTo(0.2); // 0.1 / keep 1/2
     });
 
+    it('preserves authored opacity when an LOD fade clones an exposed material', async () => {
+      const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new GSplatMaterial({ opacity: 0.2 }));
+      loadSceneMock.mockImplementation(async () => new THREE.Group().add(mesh));
+      const layer = new LuxarLayer(makeOptions());
+      await layer.load('http://example.test/scene.zarr');
+
+      layer.setExposure(2);
+      applyLodFade(mesh, 0.5, false);
+      expect(mesh.userData._lodFadeBase).toBeCloseTo(0.4);
+      expect(opacityOf(mesh)).toBeCloseTo(0.2);
+
+      layer.setExposure(3);
+      expect(mesh.userData._lodFadeBase).toBeCloseTo(0.6);
+      expect(opacityOf(mesh)).toBeCloseTo(0.3);
+
+      layer.setExposure(1);
+      expect(mesh.userData._lodFadeBase).toBeCloseTo(0.2);
+      expect(opacityOf(mesh)).toBeCloseTo(0.1);
+    });
+
     it('is a no-op before load', () => {
       const layer = new LuxarLayer(makeOptions());
       expect(() => layer.setExposure(0.5)).not.toThrow();
@@ -1854,7 +1879,10 @@ describe('LuxarLayer', () => {
     }
 
     it('scales intensity and offset but never opacity', async () => {
-      const mesh = colorMesh(0.8, -0.2);
+      const mesh = new THREE.Mesh(
+        new THREE.BufferGeometry(),
+        new GSplatMaterial({ intensity: 0.8, offset: -0.2, opacity: 0.2 })
+      );
       const layer = await loaded(new THREE.Group().add(mesh));
 
       layer.setGain(3);
@@ -1862,6 +1890,22 @@ describe('LuxarLayer', () => {
       expect(u(mesh).uOffset.value).toBeCloseTo(-0.6);
       expect(u(mesh).uOpacity.value).toBeCloseTo(0.2); // optical depth untouched
       expect(layer.getGain()).toBe(3);
+    });
+
+    it('enables the colour gain path for a default-authored material', async () => {
+      const material = new GSplatMaterial();
+      const layer = await loaded(
+        new THREE.Group().add(new THREE.Mesh(new THREE.BufferGeometry(), material))
+      );
+      expect(material.defines.LUXAR_NO_GOG).toBeDefined();
+
+      layer.setGain(2);
+      expect(material.uniforms.uIntensity.value).toBe(2);
+      expect(material.defines.LUXAR_NO_GOG).toBeUndefined();
+
+      layer.setGain(1);
+      expect(material.uniforms.uIntensity.value).toBe(1);
+      expect(material.defines.LUXAR_NO_GOG).toBeDefined();
     });
 
     it('composes against the authored values rather than compounding', async () => {
@@ -1892,22 +1936,31 @@ describe('LuxarLayer', () => {
     });
 
     it('does not double-apply to a material cloned after the gain', async () => {
-      // lod-fade.ts clones a material (uniforms AND userData) on first fade; the
-      // clone must inherit the authored values, not treat the gained ones as authored.
-      const mesh = colorMesh(0.5, 0);
-      const layer = await loaded(new THREE.Group().add(mesh));
-
-      layer.setGain(2);
-      const original = mesh.material as THREE.ShaderMaterial;
-      const clone = original.clone();
-      Object.assign(clone, {
-        updateIntensity: (v: number) => (clone.uniforms.uIntensity.value = v),
-        updateOffset: (v: number) => (clone.uniforms.uOffset.value = v),
-        updateGamma: () => {},
-      });
-      mesh.material = clone;
-      layer.update();
-      expect(clone.uniforms.uIntensity.value).toBeCloseTo(1); // 2 x authored 0.5, not 2 x 1
+      for (const Material of [
+        GSplatMaterial,
+        PointMaterial,
+        LineMaterial,
+        MeshMaterial,
+        GSplatTSLMaterial,
+        PointTSLMaterial,
+        LineTSLMaterial,
+        MeshTSLMaterial,
+      ]) {
+        const mesh = new THREE.Mesh(
+          new THREE.BufferGeometry(),
+          new Material({ intensity: 0.5, offset: -0.1, opacity: 0.2 })
+        );
+        const layer = await loaded(new THREE.Group().add(mesh));
+        layer.setGain(2);
+        applyLodFade(mesh, 0.5, false);
+        const clone = mesh.material as InstanceType<typeof Material>;
+        layer.update();
+        expect(clone.uniforms.uIntensity.value).toBeCloseTo(1);
+        expect(clone.uniforms.uOffset.value).toBeCloseTo(-0.2);
+        layer.setGain(1);
+        expect(clone.uniforms.uIntensity.value).toBeCloseTo(0.5);
+        expect(clone.uniforms.uOffset.value).toBeCloseTo(-0.1);
+      }
     });
 
     it('leaves a material without a uIntensity uniform alone', async () => {

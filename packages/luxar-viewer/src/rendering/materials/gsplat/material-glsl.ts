@@ -36,7 +36,11 @@ import {
   applyElementTextureWidthDefine,
   SPLAT_TEXTURE_LAYOUT,
 } from '../../element-texture-layout';
-import { copyRuntimeUniforms, GSPLAT_RUNTIME_UNIFORMS } from '../_shared/runtime-uniforms';
+import {
+  copyLayerAuthoredValues,
+  copyRuntimeUniforms,
+  GSPLAT_RUNTIME_UNIFORMS,
+} from '../_shared/runtime-uniforms';
 import type { CameraAwareMaterial } from '../_shared/camera-aware-material';
 import { getGlassDepthTexture } from '../_shared/glass-partition';
 import type { BlendingMode } from '../../../types/blending';
@@ -564,6 +568,7 @@ export class GSplatMaterial
       this.uniforms.uLabelFilterIndex.value
     );
 
+    copyLayerAuthoredValues(this, cloned);
     return cloned as this;
   }
 
