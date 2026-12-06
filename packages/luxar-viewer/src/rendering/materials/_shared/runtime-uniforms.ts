@@ -71,7 +71,8 @@ export interface UniformRecord {
   uniforms: Record<string, { value: unknown } | undefined>;
 }
 
-interface LayerAuthoredValues {
+/** Authored layer controls retained when a material is cloned. */
+export interface LayerAuthoredValues {
   userData: {
     _layerAuthoredColor?: { intensity: number; offset: number };
     _layerAuthoredOpacity?: number;
