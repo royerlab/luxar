@@ -80,7 +80,7 @@ by the size or format of the file.
 | Requirement | Notes |
 |---|---|
 | Python | 3.12 or newer |
-| Operating system | macOS and Linux are developed and tested on; Windows is untested |
+| Operating system | macOS and Linux are developed and tested on (continuous integration on Ubuntu with Python 3.12–3.14; development on macOS); Windows is untested |
 | Browser | WebGL2 (Chromium, Firefox, and WebKit engines are smoke-tested; see [Using the viewer](#using-the-viewer)) |
 | GPU | Not needed to view. Optional for *fitting* splats: NVIDIA CUDA or Apple MPS make it much faster than the CPU path |
 | Node.js 22 | Only to develop the viewer; users never need it |
@@ -105,6 +105,12 @@ pip install luxar       # viewer, compiler and CLI
 luxar demo              # Browse the 92 bundled demos
 luxar demo run cloud    # Run one: generates the data and opens the viewer
 ```
+
+On a workstation with a fast network connection, `pip install luxar` took about
+30 s (the core package does not include PyTorch). `luxar demo run cloud` then
+takes about 1.5 min: it simulates a cumulus cloud as 2.7 million points over 120
+timesteps (a 31 MB scene), serves it, and opens the viewer, where the cloud
+evolves as you step or play through time.
 
 To fit your own image volumes, install the fitting and image-reading extras:
 `pip install 'luxar[gsplats,io]'` fits TIFF and OME-Zarr volumes (`[gsplats]`
