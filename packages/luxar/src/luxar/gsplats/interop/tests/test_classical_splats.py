@@ -210,6 +210,48 @@ class TestReaders:
         assert np.allclose(cs.colors, ground_truth.colors, atol=1 / 255)
         assert np.allclose(cs.positions, ground_truth.positions, atol=5e-3)
 
+    @pytest.mark.parametrize("fmt", ("inria", "supersplat"))
+    def test_ply_crlf_header_and_comment_with_end_header(
+        self, fmt: str, ground_truth: GroundTruth
+    ) -> None:
+        from luxar.gsplats.interop.classical_splats import _READERS
+
+        with tempfile.TemporaryDirectory() as tmp:
+            src = _write_fixture(fmt, ground_truth, Path(tmp))
+            raw = src.read_bytes()
+            sep = raw.index(b"end_header\n") + len(b"end_header\n")
+            header = raw[:sep].decode("ascii")
+            body = raw[sep:]
+
+            # Convert header line endings to CRLF and inject a comment whose text
+            # ends with 'end_header' so substring matching cannot stop early.
+            lines = header.splitlines()
+            lines.insert(2, "comment note mentioning end_header")
+            crlf_path = Path(tmp) / f"crlf_{fmt}.ply"
+            crlf_path.write_bytes(("\r\n".join(lines) + "\r\n").encode("ascii") + body)
+
+            assert detect_classical_format(crlf_path) == fmt
+            cs = _READERS[fmt](crlf_path)
+            assert cs.n_splats == ground_truth.positions.shape[0]
+            assert np.allclose(
+                cs.positions, ground_truth.positions, atol=_POSITION_ATOL[fmt]
+            )
+
+    def test_ply_end_header_cut_at_head_read_limit_raises(self) -> None:
+        from luxar.gsplats.interop._ply import _read_ply_elements
+
+        # 'end_header' ends exactly at byte 65536, the size of the head read, so
+        # its CRLF terminator falls outside the parsed bytes.
+        start = b"ply\r\nformat binary_little_endian 1.0\r\nelement vertex 1\r\n"
+        start += b"property float x\r\ncomment "
+        end = b"\r\nend_header"
+        header = start + b"x" * (64 * 1024 - len(start) - len(end)) + end
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "boundary.ply"
+            path.write_bytes(header + b"\r\n" + np.float32(1.0).tobytes())
+            with pytest.raises(ValueError, match="end_header"):
+                _read_ply_elements(path)
+
     def test_spz_declares_y_up_others_do_not(self, ground_truth: GroundTruth) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             for fmt in CLASSICAL_FORMATS:
