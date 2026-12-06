@@ -37,7 +37,11 @@ import {
   syncMeshShadingDefines,
   type MeshShadingMode,
 } from './appearance';
-import { copyRuntimeUniforms, MESH_RUNTIME_UNIFORMS } from '../_shared/runtime-uniforms';
+import {
+  copyLayerAuthoredValues,
+  copyRuntimeUniforms,
+  MESH_RUNTIME_UNIFORMS,
+} from '../_shared/runtime-uniforms';
 import type { CameraAwareMaterial } from '../_shared/camera-aware-material';
 import { getGlassDepthTexture } from '../_shared/glass-partition';
 import type { ColormapAwareMaterial } from '../_shared/colormap-aware-material';
@@ -502,6 +506,7 @@ export class MeshMaterial
     cloned.side = this.side;
     // Runtime state a fresh clone would reset (MESH_RUNTIME_UNIFORMS, ../_shared/runtime-uniforms.ts).
     copyRuntimeUniforms(this, cloned, MESH_RUNTIME_UNIFORMS);
+    copyLayerAuthoredValues(this, cloned);
     return cloned as this;
   }
 

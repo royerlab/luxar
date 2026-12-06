@@ -30,7 +30,11 @@ import {
   type LineTSLConfig,
   type LineTSLNodes,
 } from './shader-tsl';
-import { copyRuntimeUniforms, LINE_RUNTIME_UNIFORMS } from '../_shared/runtime-uniforms';
+import {
+  copyLayerAuthoredValues,
+  copyRuntimeUniforms,
+  LINE_RUNTIME_UNIFORMS,
+} from '../_shared/runtime-uniforms';
 import { applySharedVisualTSLGraph } from '../_shared/shared-graph-tsl';
 import { copyTSLNodeOverride } from '../_shared/tsl-node-override';
 import {
@@ -659,6 +663,7 @@ export class LineTSLMaterial
 
     copyTSLNodeOverride(this, cloned);
 
+    copyLayerAuthoredValues(this, cloned);
     return cloned as this;
   }
 

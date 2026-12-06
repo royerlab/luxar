@@ -13,7 +13,11 @@ import {
   applyElementTextureWidthDefine,
   POINT_TEXTURE_LAYOUT,
 } from '../../element-texture-layout';
-import { copyRuntimeUniforms, POINT_RUNTIME_UNIFORMS } from '../_shared/runtime-uniforms';
+import {
+  copyLayerAuthoredValues,
+  copyRuntimeUniforms,
+  POINT_RUNTIME_UNIFORMS,
+} from '../_shared/runtime-uniforms';
 import type { CameraAwareMaterial } from '../_shared/camera-aware-material';
 import { getGlassDepthTexture } from '../_shared/glass-partition';
 import type { ColormapAwareMaterial } from '../_shared/colormap-aware-material';
@@ -517,6 +521,7 @@ export class PointMaterial
     cloned.updatePointTexture(this.uniforms.uPointTex.value as THREE.DataTexture | null);
     // Runtime state a fresh clone would reset (POINT_RUNTIME_UNIFORMS, ../_shared/runtime-uniforms.ts).
     copyRuntimeUniforms(this, cloned, POINT_RUNTIME_UNIFORMS);
+    copyLayerAuthoredValues(this, cloned);
     return cloned as this;
   }
 

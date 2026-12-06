@@ -6,7 +6,9 @@
  * defaults. Config-derived state (opacity, gain, blending, colormap, …) is
  * re-derived by the constructor from the config each clone passes, and
  * texture rebinds go through each wrapper's own rebind chokepoint (which
- * re-stamps the baked texture width), so neither is listed here.
+ * re-stamps the baked texture width), so neither is listed here. Layer control
+ * bases are an exception to config-derived state: they are captured before the
+ * live uniform is scaled and copied separately by `copyLayerAuthoredValues`.
  *
  * ONE list per geometry type, shared by the GLSL and TSL twins so the two
  * clones cannot drift; a name a twin does not declare (e.g. `uLineJoin`, a
@@ -67,6 +69,24 @@ export const MESH_RUNTIME_UNIFORMS = ['uInvGamma', 'uNearCull'] as const;
 
 export interface UniformRecord {
   uniforms: Record<string, { value: unknown } | undefined>;
+}
+
+/** Authored layer controls retained when a material is cloned. */
+export interface LayerAuthoredValues {
+  userData: {
+    _layerAuthoredColor?: { intensity: number; offset: number };
+    _layerAuthoredOpacity?: number;
+  };
+}
+
+/** Preserve the layer controls' unscaled bases across reconstructing material clones. */
+export function copyLayerAuthoredValues(from: LayerAuthoredValues, to: LayerAuthoredValues): void {
+  if (from.userData._layerAuthoredColor != null) {
+    to.userData._layerAuthoredColor = from.userData._layerAuthoredColor;
+  }
+  if (from.userData._layerAuthoredOpacity != null) {
+    to.userData._layerAuthoredOpacity = from.userData._layerAuthoredOpacity;
+  }
 }
 
 /**
