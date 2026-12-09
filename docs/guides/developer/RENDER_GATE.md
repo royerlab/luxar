@@ -315,12 +315,14 @@ that time, so treat them as the reasons for the design, not as current figures.
   the GPU process that cost up to ~4 ms with nothing queued, against about
   0.2 ms for WebGL's 1-pixel `readPixels`, and every synced frame pays it.
   Asynchronous results (a finished depth sort) also land during that wait and
-  trigger a second render in the same frame. Measured: `perf-splats-1m-normal`
+  trigger a second render in the same frame. Measured on WebGPU:
+  `perf-splats-1m-normal`
   `frameMs` 20.6 ms against `throughputMs` 10.2 ms, `perf-splats-10m-normal`
   110.8 against 68.7 ms; `rendersPerFrame` 1.18 and 1.35 synced
   (`perf-splats-10m-normal`, `perf-partition-normal`) against 1.01 unsynced.
   On WebGL the two render counts agreed. Build against build on one backend the
-  bias cancels; to compare WebGL with WebGPU, read `throughputMs`.
+  bias cancels; to compare WebGL with WebGPU, read `unpacedThroughputMs`, which
+  avoids WebGL's animation-frame pacing.
 - **Family-wise floor.** On an A/A run (identical builds), 0.5-1.4% of timing
   comparisons fell outside their one-comparison band, so most full runs failed
   on noise alone. Re-partitioning that run into 100 pseudo-runs of 96
