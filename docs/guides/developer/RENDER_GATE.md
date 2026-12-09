@@ -305,6 +305,37 @@ settled pose; `cpuMs` is CPU cost alone. The sync is part of the harness, so bot
 arms carry it and the comparison stays like for like; a report measured before
 it existed is not comparable with one measured after.
 
+### Measured basis for these choices
+
+These are the measurements behind the choices above, from October 2026 runs on
+obsidian (RTX 3070, Chrome on ANGLE/Vulkan). They were taken with the harness of
+that time, so treat them as the reasons for the design, not as current figures.
+
+- **WebGPU sync bias.** `queue.onSubmittedWorkDone()` is a round trip through
+  the GPU process that cost up to ~4 ms with nothing queued, against about
+  0.2 ms for WebGL's 1-pixel `readPixels`, and every synced frame pays it.
+  Asynchronous results (a finished depth sort) also land during that wait and
+  trigger a second render in the same frame. Measured: `perf-splats-1m-normal`
+  `frameMs` 20.6 ms against `throughputMs` 10.2 ms, `perf-splats-10m-normal`
+  110.8 against 68.7 ms; `rendersPerFrame` 1.18 and 1.35 synced
+  (`perf-splats-10m-normal`, `perf-partition-normal`) against 1.01 unsynced.
+  On WebGL the two render counts agreed. Build against build on one backend the
+  bias cancels; to compare WebGL with WebGPU, read `throughputMs`.
+- **Family-wise floor.** On an A/A run (identical builds), 0.5-1.4% of timing
+  comparisons fell outside their one-comparison band, so most full runs failed
+  on noise alone. Re-partitioning that run into 100 pseudo-runs of 96
+  judgements, the share with a false fail fell from 39% to 6% with the
+  corrected floor. The price is sensitivity: with a 10% slowdown injected into
+  the candidate, the share of case/backend pairs caught fell from 81% to 77% for
+  `gpuMs` and from 81% to 57% for `frameMs`. For a small effect, narrow the run
+  with `--only`/`--backends` and raise `--rounds`.
+- **`gpuMs` keeps the minimum of five.** On an A/A run under load (1-minute
+  load about 18 on 16 CPUs), the minimum spread less between arms than the
+  median did in 8 of 12 case/backend pairs, and falsely failed 1.1% of
+  comparisons against the median's 1.7%. Interference that slows a whole arm
+  is removed by neither statistic; the rounds' median and the A/A floor absorb
+  it.
+
 ## Workload suites
 
 A perf programme gates each commit on two things: exactness (the exact suite)
