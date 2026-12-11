@@ -162,13 +162,13 @@ test = [
 ]
 dev = [
     "luxar[test]",
-    # Pinned to a minor series because ruff is now a GATE, not just a helper:
-    # `hatch run lint` runs `ruff format --check`, so a formatter change in a new
-    # ruff turns CI red on an unrelated PR, at a moment nobody is thinking about
-    # ruff. `>=0.1.0` also let every machine resolve a different formatter.
+    # Pinned exactly because ruff is now a GATE, not just a helper:
+    # `hatch run lint` runs `ruff format --check`, and the complexity and lint
+    # ratchets fingerprint Ruff's resolved settings. Even a patch release can
+    # change that output and turn CI red on an unrelated PR.
     # Keep in lockstep with `.pre-commit-config.yaml`'s ruff-pre-commit `rev`,
     # or the hook and the gate disagree about the same file.
-    "ruff>=0.17.5,<0.18",
+    "ruff==0.17.7",
     # Pinned because mypy's bundled typeshed defines what all three typing gates
     # accept; a new minor can otherwise turn an unrelated change red. The floor
     # must include Python 3.14's stdlib types.
