@@ -5,7 +5,7 @@
     "BLE",
     "RUF012"
   ],
-  "settings_fingerprint": "bc0dcf71b6ac59018fa5fb8b9e54ab1de509c76dca3a21117ad4b199a5e53d26",
+  "settings_fingerprint": "84fc029617bfa52b5a554d39d87a1de3a76c14c09cbe16c89f2eb4a675af9d9f",
   "violations": {
     "packages/luxar/src/luxar/_process.py::BLE001": 1,
     "packages/luxar/src/luxar/cli/demo_render.py::B905": 2,
