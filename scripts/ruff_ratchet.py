@@ -13,6 +13,8 @@ from pathlib import Path
 
 _UNSCANNED_RE = re.compile(r"Failed to lint ")
 _RUFF_CONFIG_NAMES = ("ruff.toml", ".ruff.toml", "pyproject.toml")
+# Ruff can rename a rule's display name without changing its selection code.
+_RULE_NAME_RE = re.compile(r"^(\t+)[a-z][a-z0-9-]*( \(([A-Z]+[0-9]+)\),?)$")
 
 
 def baseline_entries_for_update(path: Path, field: str) -> dict[str, object]:
@@ -74,10 +76,12 @@ def settings_fingerprint(
             f"{' '.join(command)}\n{proc.stderr.strip()}"
         )
 
+    # The top-level preview echo duplicates the per-component preview settings.
     resolved_lines = [
-        line
+        _RULE_NAME_RE.sub(r"\1\2", line)
         for line in proc.stdout.splitlines()
         if not line.startswith("Resolved settings for:")
+        and not line.startswith("preview = ")
     ]
     normalized = "\n".join(resolved_lines)
     for root in {str(project_root), project_root.as_posix()}:
