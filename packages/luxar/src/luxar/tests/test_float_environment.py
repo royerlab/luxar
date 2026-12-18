@@ -11,7 +11,12 @@ import pytest
 
 
 def _run_guarded_modules(
-    tmp_path: Path, modules: dict[str, str], *, conftest_extra: str = ""
+    tmp_path: Path,
+    modules: dict[str, str],
+    *,
+    conftest_extra: str = "",
+    extra_files: dict[str, str] | None = None,
+    collect_tree: bool = False,
 ) -> subprocess.CompletedProcess[str]:
     (tmp_path / "conftest.py").write_text(
         "from luxar.conftest import (\n"
@@ -20,12 +25,21 @@ def _run_guarded_modules(
         "    pytest_sessionstart,\n"
         ")\n" + conftest_extra
     )
-    for name, body in modules.items():
-        (tmp_path / name).write_text(body)
+    for name, body in {**modules, **(extra_files or {})}.items():
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body)
     env = os.environ.copy()
     env.pop("PYTEST_ADDOPTS", None)
     return subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "--disable-warnings", *modules],
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "--disable-warnings",
+            *(["."] if collect_tree else modules),
+        ],
         cwd=tmp_path,
         env=env,
         capture_output=True,
@@ -98,3 +112,52 @@ def test_ftz_guard_reports_initial_state(tmp_path: Path) -> None:
     )
     assert result.returncode != 0, result.stdout + result.stderr
     assert "FTZ/DAZ enabled before test session" in result.stdout + result.stderr
+
+
+def test_ftz_guard_reports_nested_conftest_leak(tmp_path: Path) -> None:
+    _require_ftz_toggle()
+    result = _run_guarded_modules(
+        tmp_path,
+        {
+            "sub/test_a.py": "def test_nested():\n    assert True\n",
+            "test_b.py": "def test_clean():\n"
+            "    assert float.fromhex('0x0.0000000000001p-1022') * 1.0 != 0.0\n",
+        },
+        extra_files={
+            "sub/conftest.py": "import torch\ntorch.set_flush_denormal(True)\n"
+        },
+        collect_tree=True,
+    )
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert (
+        "FTZ/DAZ enabled outside a test module, first seen before sub/test_a.py"
+        in result.stdout
+    )
+    assert "1 passed" in result.stdout
+    assert "1 error" in result.stdout
+    assert "ERROR test_b.py" not in result.stdout
+
+
+def test_ftz_guard_reports_session_fixture_leak(tmp_path: Path) -> None:
+    _require_ftz_toggle()
+    result = _run_guarded_modules(
+        tmp_path,
+        {
+            "test_a.py": "def test_first():\n    assert True\n",
+            "test_b.py": "def test_clean():\n"
+            "    assert float.fromhex('0x0.0000000000001p-1022') * 1.0 != 0.0\n",
+        },
+        conftest_extra=(
+            "import pytest\nimport torch\n"
+            "@pytest.fixture(scope='session', autouse=True)\n"
+            "def enable_ftz():\n    torch.set_flush_denormal(True)\n"
+        ),
+    )
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert (
+        "FTZ/DAZ enabled outside a test module, first seen before test_a.py"
+        in result.stdout
+    )
+    assert "1 passed" in result.stdout
+    assert "1 error" in result.stdout
+    assert "ERROR test_b.py" not in result.stdout

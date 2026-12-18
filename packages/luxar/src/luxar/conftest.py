@@ -121,12 +121,16 @@ def _subnormal_arithmetic_works() -> bool:
     return subnormal * 1.0 != 0.0
 
 
-def _restore_subnormal_arithmetic() -> None:
+def _restore_subnormal_arithmetic() -> bool:
     """Clear a detected leak when torch's process-wide toggle is available."""
     if "torch" in sys.modules:
         import torch
 
         torch.set_flush_denormal(False)
+    return _subnormal_arithmetic_works()
+
+
+_unrestored_ftz_reported = False
 
 
 def pytest_sessionstart() -> None:
@@ -139,13 +143,12 @@ def pytest_sessionstart() -> None:
 def pytest_make_collect_report(
     collector: pytest.Collector,
 ) -> Generator[None, Result[pytest.CollectReport], None]:
-    """Attribute import-time FTZ/DAZ changes to the collected test module."""
-    before = (
-        _subnormal_arithmetic_works() if isinstance(collector, pytest.Module) else False
-    )
+    """Attribute collection-time FTZ/DAZ changes to the active collector."""
+    global _unrestored_ftz_reported
+    before = _subnormal_arithmetic_works()
     outcome = yield
     if before and not _subnormal_arithmetic_works():
-        _restore_subnormal_arithmetic()
+        _unrestored_ftz_reported = not _restore_subnormal_arithmetic()
         report = outcome.get_result()
         report.outcome = "failed"
         report.longrepr = f"FTZ/DAZ enabled while importing {collector.nodeid}"
@@ -157,10 +160,19 @@ def _guard_subnormal_arithmetic(request: pytest.FixtureRequest) -> Iterator[None
 
     This conftest does not cover ``scripts/tests`` or other external test trees.
     """
+    global _unrestored_ftz_reported
     before = _subnormal_arithmetic_works()
+    if before:
+        _unrestored_ftz_reported = False
+    elif not _unrestored_ftz_reported:
+        _unrestored_ftz_reported = not _restore_subnormal_arithmetic()
+        pytest.fail(
+            f"FTZ/DAZ enabled outside a test module, first seen before {request.node.nodeid}",
+            pytrace=False,
+        )
     yield
     if before and not _subnormal_arithmetic_works():
-        _restore_subnormal_arithmetic()
+        _unrestored_ftz_reported = not _restore_subnormal_arithmetic()
         pytest.fail(f"FTZ/DAZ enabled by {request.node.nodeid}", pytrace=False)
 
 
