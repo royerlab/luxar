@@ -112,6 +112,24 @@ def _seed_numpy_global_rng() -> None:
     np.random.seed(0xC0FFEE)
 
 
+def _subnormal_arithmetic_works() -> bool:
+    """Detect host FTZ or DAZ without depending on a platform-specific MXCSR API."""
+    subnormal = float.fromhex("0x0.0000000000001p-1022")
+    return subnormal * 1.0 != 0.0
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _guard_subnormal_arithmetic(request: pytest.FixtureRequest) -> Iterator[None]:
+    """Attribute persistent process-wide FTZ/DAZ changes to their test module."""
+    if not _subnormal_arithmetic_works():
+        pytest.fail(
+            f"FTZ/DAZ already enabled before {request.node.nodeid}", pytrace=False
+        )
+    yield
+    if not _subnormal_arithmetic_works():
+        pytest.fail(f"FTZ/DAZ enabled by {request.node.nodeid}", pytrace=False)
+
+
 @pytest.fixture(autouse=True)
 def _traceback_opt_in_is_test_local(monkeypatch: pytest.MonkeyPatch) -> None:
     """Do not let a developer's shell preference change CLI test semantics."""
