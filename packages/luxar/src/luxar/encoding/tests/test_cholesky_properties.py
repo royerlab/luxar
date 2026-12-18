@@ -45,7 +45,13 @@ def test_cholesky_diag_precision_roundtrip(n: int, d: int, data: st.DataObject) 
         hnp.arrays(
             np.float32,
             (n, d),
-            elements=st.floats(0.05, 1e3, allow_nan=False, allow_infinity=False),
+            elements=st.floats(
+                np.float32(0.05).item(),
+                1e3,
+                allow_nan=False,
+                allow_infinity=False,
+                width=32,
+            ),
         )
     )
     decoded = _roundtrip(diag, SemanticType.CHOLESKY_DIAG)
@@ -65,7 +71,9 @@ def test_cholesky_offdiag_precision_roundtrip(
         hnp.arrays(
             np.float32,
             (n, d),
-            elements=st.floats(-1e3, 1e3, allow_nan=False, allow_infinity=False),
+            elements=st.floats(
+                -1e3, 1e3, allow_nan=False, allow_infinity=False, width=32
+            ),
         )
     )
     decoded = _roundtrip(off, SemanticType.CHOLESKY_OFFDIAG)
