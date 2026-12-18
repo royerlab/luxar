@@ -16,11 +16,12 @@ def _run_guarded_modules(
     *,
     conftest_extra: str = "",
     extra_files: dict[str, str] | None = None,
-    collect_tree: bool = False,
+    test_args: tuple[str, ...] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     (tmp_path / "conftest.py").write_text(
         "from luxar.conftest import (\n"
         "    _guard_subnormal_arithmetic,\n"
+        "    pytest_collectstart,\n"
         "    pytest_make_collect_report,\n"
         "    pytest_sessionstart,\n"
         ")\n" + conftest_extra
@@ -38,7 +39,7 @@ def _run_guarded_modules(
             "pytest",
             "-q",
             "--disable-warnings",
-            *(["."] if collect_tree else modules),
+            *(test_args if test_args is not None else modules),
         ],
         cwd=tmp_path,
         env=env,
@@ -119,23 +120,47 @@ def test_ftz_guard_reports_nested_conftest_leak(tmp_path: Path) -> None:
     result = _run_guarded_modules(
         tmp_path,
         {
-            "sub/test_a.py": "def test_nested():\n    assert True\n",
-            "test_b.py": "def test_clean():\n"
+            "pkg/test_a.py": "def test_clean():\n"
             "    assert float.fromhex('0x0.0000000000001p-1022') * 1.0 != 0.0\n",
+            "sub/test_s.py": "def test_nested():\n    assert True\n",
         },
         extra_files={
             "sub/conftest.py": "import torch\ntorch.set_flush_denormal(True)\n"
         },
-        collect_tree=True,
+        test_args=("--continue-on-collection-errors", "."),
     )
     assert result.returncode != 0, result.stdout + result.stderr
     assert (
-        "FTZ/DAZ enabled outside a test module, first seen before sub/test_a.py"
+        "FTZ/DAZ enabled while loading conftest/plugins for sub/test_s.py"
         in result.stdout
     )
     assert "1 passed" in result.stdout
     assert "1 error" in result.stdout
-    assert "ERROR test_b.py" not in result.stdout
+    assert "ERROR pkg/test_a.py" not in result.stdout
+
+
+def test_ftz_guard_reports_unrestorable_import_once(tmp_path: Path) -> None:
+    _require_ftz_toggle()
+    result = _run_guarded_modules(
+        tmp_path,
+        {
+            "test_a.py": "def test_clean():\n    assert True\n",
+            "test_b.py": "from conftest import set_ftz\nset_ftz(True)\n"
+            "def test_leak():\n    assert True\n",
+            "test_c.py": "def test_clean():\n    assert True\n",
+        },
+        conftest_extra=(
+            "import torch\n"
+            "set_ftz = torch.set_flush_denormal\n"
+            "torch.set_flush_denormal = lambda enabled: True\n"
+        ),
+        test_args=("test_a.py::test_clean", "test_b.py", "test_c.py"),
+    )
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "FTZ/DAZ enabled while importing test_b.py" in result.stdout
+    assert "FTZ/DAZ enabled while importing \n" not in result.stdout
+    assert "ERROR  - FTZ/DAZ enabled while importing" not in result.stdout
+    assert "1 error" in result.stdout
 
 
 def test_ftz_guard_reports_session_fixture_leak(tmp_path: Path) -> None:

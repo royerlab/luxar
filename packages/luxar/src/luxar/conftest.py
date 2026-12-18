@@ -131,12 +131,25 @@ def _restore_subnormal_arithmetic() -> bool:
 
 
 _unrestored_ftz_reported = False
+_pending_collect_ftz: dict[int, str] = {}
 
 
 def pytest_sessionstart() -> None:
     """Catch FTZ/DAZ inherited from plugins or conftest imports before collection."""
     if not _subnormal_arithmetic_works():
         pytest.exit("FTZ/DAZ enabled before test session", returncode=1)
+
+
+def pytest_collectstart(collector: pytest.Collector) -> None:
+    """Catch FTZ enabled while pytest loads a conftest or plugin for a node."""
+    global _unrestored_ftz_reported
+    if _subnormal_arithmetic_works():
+        _unrestored_ftz_reported = False
+    elif not _unrestored_ftz_reported:
+        _pending_collect_ftz[id(collector)] = (
+            f"FTZ/DAZ enabled while loading conftest/plugins for {collector.nodeid}"
+        )
+        _unrestored_ftz_reported = not _restore_subnormal_arithmetic()
 
 
 @pytest.hookimpl(hookwrapper=True)
@@ -146,12 +159,22 @@ def pytest_make_collect_report(
     """Attribute collection-time FTZ/DAZ changes to the active collector."""
     global _unrestored_ftz_reported
     before = _subnormal_arithmetic_works()
+    if before:
+        _unrestored_ftz_reported = False
     outcome = yield
-    if before and not _subnormal_arithmetic_works():
+    message = _pending_collect_ftz.pop(id(collector), None)
+    if (
+        message is None
+        and before
+        and not _subnormal_arithmetic_works()
+        and not _unrestored_ftz_reported
+    ):
         _unrestored_ftz_reported = not _restore_subnormal_arithmetic()
+        message = f"FTZ/DAZ enabled while importing {collector.nodeid}"
+    if message is not None:
         report = outcome.get_result()
         report.outcome = "failed"
-        report.longrepr = f"FTZ/DAZ enabled while importing {collector.nodeid}"
+        report.longrepr = message
 
 
 @pytest.fixture(scope="module", autouse=True)
