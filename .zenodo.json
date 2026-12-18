@@ -1,0 +1,30 @@
+{
+  "upload_type": "software",
+  "access_right": "open",
+  "title": "Luxar: Gaussian splatting and interactive web visualization for multidimensional scientific data",
+  "description": "Luxar is an open-source, Python-first system that compiles arbitrary n-dimensional scientific data — points, lines, Gaussian splats, and triangle meshes — into compact, spatially indexed Zarr archives served to a browser-based WebGL viewer with HDR rendering, progressive streaming, and native n-dimensional navigation. It includes a pipeline for fitting microscopy volumes to Gaussian splats as a compact, continuous, GPU-renderable representation.",
+  "creators": [
+    {
+      "name": "Royer, Loïc A.",
+      "affiliation": "Chan Zuckerberg Biohub, San Francisco",
+      "orcid": "0000-0002-9991-9724"
+    }
+  ],
+  "keywords": [
+    "scientific-visualization",
+    "gaussian-splatting",
+    "microscopy",
+    "n-dimensional",
+    "webgl",
+    "zarr"
+  ],
+  "license": "bsd-3-clause",
+  "notes": "If you use Luxar, please cite it as below.",
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.22912049",
+      "relation": "isSupplementTo",
+      "scheme": "doi"
+    }
+  ]
+}
