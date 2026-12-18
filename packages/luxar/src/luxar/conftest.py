@@ -25,14 +25,16 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 import tempfile
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Generator, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any, NamedTuple
 
 import numpy as np
 import pytest
 import zarr
+from pluggy import Result
 
 # Keep the hatch single-thread pin in force for CLI-level tests: `luxar gsplat
 # fit`/`cal` otherwise widen torch's intra-op threads on CPU (see
@@ -119,15 +121,46 @@ def _subnormal_arithmetic_works() -> bool:
     return subnormal * 1.0 != 0.0
 
 
+def _restore_subnormal_arithmetic() -> None:
+    """Clear a detected leak when torch's process-wide toggle is available."""
+    if "torch" in sys.modules:
+        import torch
+
+        torch.set_flush_denormal(False)
+
+
+def pytest_sessionstart() -> None:
+    """Catch FTZ/DAZ inherited from plugins or conftest imports before collection."""
+    if not _subnormal_arithmetic_works():
+        pytest.exit("FTZ/DAZ enabled before test session", returncode=1)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_make_collect_report(
+    collector: pytest.Collector,
+) -> Generator[None, Result[pytest.CollectReport], None]:
+    """Attribute import-time FTZ/DAZ changes to the collected test module."""
+    before = (
+        _subnormal_arithmetic_works() if isinstance(collector, pytest.Module) else False
+    )
+    outcome = yield
+    if before and not _subnormal_arithmetic_works():
+        _restore_subnormal_arithmetic()
+        report = outcome.get_result()
+        report.outcome = "failed"
+        report.longrepr = f"FTZ/DAZ enabled while importing {collector.nodeid}"
+
+
 @pytest.fixture(scope="module", autouse=True)
 def _guard_subnormal_arithmetic(request: pytest.FixtureRequest) -> Iterator[None]:
-    """Attribute persistent process-wide FTZ/DAZ changes to their test module."""
-    if not _subnormal_arithmetic_works():
-        pytest.fail(
-            f"FTZ/DAZ already enabled before {request.node.nodeid}", pytrace=False
-        )
+    """Check runtime changes in ``luxar`` package tests after collection.
+
+    This conftest does not cover ``scripts/tests`` or other external test trees.
+    """
+    before = _subnormal_arithmetic_works()
     yield
-    if not _subnormal_arithmetic_works():
+    if before and not _subnormal_arithmetic_works():
+        _restore_subnormal_arithmetic()
         pytest.fail(f"FTZ/DAZ enabled by {request.node.nodeid}", pytrace=False)
 
 

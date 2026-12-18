@@ -10,15 +10,22 @@ from pathlib import Path
 import pytest
 
 
-def _run_guarded_module(tmp_path: Path, body: str) -> subprocess.CompletedProcess[str]:
+def _run_guarded_modules(
+    tmp_path: Path, modules: dict[str, str], *, conftest_extra: str = ""
+) -> subprocess.CompletedProcess[str]:
     (tmp_path / "conftest.py").write_text(
-        "from luxar.conftest import _guard_subnormal_arithmetic\n"
+        "from luxar.conftest import (\n"
+        "    _guard_subnormal_arithmetic,\n"
+        "    pytest_make_collect_report,\n"
+        "    pytest_sessionstart,\n"
+        ")\n" + conftest_extra
     )
-    (tmp_path / "test_probe.py").write_text(body)
+    for name, body in modules.items():
+        (tmp_path / name).write_text(body)
     env = os.environ.copy()
     env.pop("PYTEST_ADDOPTS", None)
     return subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "test_probe.py"],
+        [sys.executable, "-m", "pytest", "-q", "--disable-warnings", *modules],
         cwd=tmp_path,
         env=env,
         capture_output=True,
@@ -28,27 +35,13 @@ def _run_guarded_module(tmp_path: Path, body: str) -> subprocess.CompletedProces
 
 
 def test_ftz_guard_accepts_clean_module(tmp_path: Path) -> None:
-    result = _run_guarded_module(tmp_path, "def test_clean():\n    assert 1 + 1 == 2\n")
+    result = _run_guarded_modules(
+        tmp_path, {"test_probe.py": "def test_clean():\n    assert 1 + 1 == 2\n"}
+    )
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-@pytest.mark.parametrize(
-    ("body", "message"),
-    [
-        (
-            "import torch\ndef test_leak():\n    assert torch.set_flush_denormal(True)\n",
-            "FTZ/DAZ enabled by test_probe.py",
-        ),
-        (
-            "import torch\ntorch.set_flush_denormal(True)\n"
-            "def test_leak():\n    assert True\n",
-            "FTZ/DAZ already enabled before test_probe.py",
-        ),
-    ],
-)
-def test_ftz_guard_names_leaking_module(
-    tmp_path: Path, body: str, message: str
-) -> None:
+def _require_ftz_toggle() -> None:
     torch = pytest.importorskip("torch")
     try:
         supported = torch.set_flush_denormal(True)
@@ -57,6 +50,51 @@ def test_ftz_guard_names_leaking_module(
     if not supported:
         pytest.skip("host cannot toggle flush-to-zero")
 
-    result = _run_guarded_module(tmp_path, body)
+
+def test_ftz_guard_names_importing_module(tmp_path: Path) -> None:
+    _require_ftz_toggle()
+    result = _run_guarded_modules(
+        tmp_path,
+        {
+            "test_a.py": "def test_clean():\n    assert True\n",
+            "test_b.py": "import torch\ntorch.set_flush_denormal(True)\n"
+            "def test_leak():\n    assert True\n",
+            "test_c.py": "assert float.fromhex('0x0.0000000000001p-1022') * 1.0 != 0.0\n"
+            "def test_clean():\n    assert True\n",
+        },
+    )
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "FTZ/DAZ enabled while importing test_b.py" in result.stdout
+    assert "1 error" in result.stdout
+    assert "ERROR collecting test_a.py" not in result.stdout
+    assert "ERROR collecting test_c.py" not in result.stdout
+
+
+def test_ftz_guard_restores_after_runtime_leak(tmp_path: Path) -> None:
+    _require_ftz_toggle()
+    result = _run_guarded_modules(
+        tmp_path,
+        {
+            "test_a.py": "def test_clean():\n    assert True\n",
+            "test_b.py": "import torch\ndef test_leak():\n"
+            "    assert torch.set_flush_denormal(True)\n",
+            "test_c.py": "def test_clean():\n"
+            "    assert float.fromhex('0x0.0000000000001p-1022') * 1.0 != 0.0\n",
+        },
+    )
     assert result.returncode == 1, result.stdout + result.stderr
-    assert message in result.stdout
+    assert "FTZ/DAZ enabled by test_b.py" in result.stdout
+    assert "3 passed" in result.stdout
+    assert "1 error" in result.stdout
+    assert "ERROR test_c.py" not in result.stdout
+
+
+def test_ftz_guard_reports_initial_state(tmp_path: Path) -> None:
+    _require_ftz_toggle()
+    result = _run_guarded_modules(
+        tmp_path,
+        {"test_probe.py": "def test_clean():\n    assert True\n"},
+        conftest_extra="import torch\ntorch.set_flush_denormal(True)\n",
+    )
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert "FTZ/DAZ enabled before test session" in result.stdout + result.stderr
