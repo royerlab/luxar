@@ -32,15 +32,31 @@ def test_ftz_guard_accepts_clean_module(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_ftz_guard_names_leaking_module(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        (
+            "import torch\ndef test_leak():\n    assert torch.set_flush_denormal(True)\n",
+            "FTZ/DAZ enabled by test_probe.py",
+        ),
+        (
+            "import torch\ntorch.set_flush_denormal(True)\n"
+            "def test_leak():\n    assert True\n",
+            "FTZ/DAZ already enabled before test_probe.py",
+        ),
+    ],
+)
+def test_ftz_guard_names_leaking_module(
+    tmp_path: Path, body: str, message: str
+) -> None:
     torch = pytest.importorskip("torch")
-    if not torch.set_flush_denormal(True):
+    try:
+        supported = torch.set_flush_denormal(True)
+    finally:
+        torch.set_flush_denormal(False)
+    if not supported:
         pytest.skip("host cannot toggle flush-to-zero")
-    torch.set_flush_denormal(False)
 
-    result = _run_guarded_module(
-        tmp_path,
-        "import torch\ndef test_leak():\n    assert torch.set_flush_denormal(True)\n",
-    )
+    result = _run_guarded_module(tmp_path, body)
     assert result.returncode == 1, result.stdout + result.stderr
-    assert "FTZ/DAZ enabled by test_probe.py" in result.stdout
+    assert message in result.stdout

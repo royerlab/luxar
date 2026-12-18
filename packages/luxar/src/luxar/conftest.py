@@ -6,8 +6,9 @@ before every test in the package. Tests using `np.random.*` (without an
 explicit `default_rng(seed)`) inherit determinism for free. Tests that
 already create their own seeded `default_rng` are unaffected.
 
-Also pins zarr's ambient default format to whatever Luxar writes for the whole
-session (see ``_zarr_format_follows_luxar``), sets ``LUXAR_CPU_THREADS=0`` so
+Also checks that test modules leave subnormal arithmetic enabled, pins zarr's
+ambient default format to whatever Luxar writes for the whole session (see
+``_zarr_format_follows_luxar``), sets ``LUXAR_CPU_THREADS=0`` so
 the CLI's automatic CPU thread widening never overrides the test pin, clears the CLI traceback opt-in
 before each test, and holds a few small shared test helpers:
 ``confine_temp_dirs`` isolates in-process temporary files,
