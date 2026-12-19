@@ -573,10 +573,11 @@ programmatically should use `RecordingPanel.captureScreenshot()` /
 `startVideoRecording()` / `stopVideoRecording()` rather than
 instantiating a strategy or session directly.
 
-`types.ts` re-exports the public option shapes (`RecordingMode`,
+`types.ts` provides the public option shapes (`RecordingMode`,
 `RecordingOptions`, `OutputFormat`, `VideoCodecOption`,
 `VideoResolution`, `VideoQuality`, `PanelStates`). `recording-panel.ts`
-re-exports these so external callers have a single import surface.
+re-exports `RecordingMode`, `RecordingOptions`, `PanelStates`, and
+`AudioCapturePort`; import the other types from `types.ts`.
 
 ## E2E coverage
 
