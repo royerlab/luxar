@@ -1,8 +1,8 @@
 /**
  * Shared recording types. Lives here (not in `recording-panel.ts`)
  * so per-mode drivers and helpers don't import from their parent
- * orchestrator. `recording-panel.ts` re-exports each of these for
- * external consumers that import from the panel.
+ * orchestrator. `recording-panel.ts` re-exports the types used by its
+ * external consumers.
  */
 
 import type { VideoQuality } from './media-utilities';
