@@ -168,7 +168,7 @@ dev = [
     # change that output and turn CI red on an unrelated PR.
     # Keep in lockstep with `.pre-commit-config.yaml`'s ruff-pre-commit `rev`,
     # or the hook and the gate disagree about the same file.
-    "ruff==0.17.7",
+    "ruff==0.17.8",
     # Pinned because mypy's bundled typeshed defines what all three typing gates
     # accept; a new minor can otherwise turn an unrelated change red. The floor
     # must include Python 3.14's stdlib types.
