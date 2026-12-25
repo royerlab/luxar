@@ -167,7 +167,8 @@ dev = [
     # ratchets fingerprint Ruff's resolved settings. Even a patch release can
     # change that output and turn CI red on an unrelated PR.
     # Keep in lockstep with `.pre-commit-config.yaml`'s ruff-pre-commit `rev`,
-    # or the hook and the gate disagree about the same file.
+    # or the hook and the gate disagree about the same file. Guarded by
+    # scripts/tests/test_ruff_hook_version.py.
     "ruff==0.17.7",
     # Pinned because mypy's bundled typeshed defines what all three typing gates
     # accept; a new minor can otherwise turn an unrelated change red. The floor
