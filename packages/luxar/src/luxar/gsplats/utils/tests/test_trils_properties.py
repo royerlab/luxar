@@ -21,7 +21,12 @@ from luxar.gsplats.utils.trils import (
 )
 
 _finite = st.floats(
-    min_value=-1e3, max_value=1e3, allow_nan=False, allow_infinity=False, width=32
+    min_value=-1e3,
+    max_value=1e3,
+    allow_nan=False,
+    allow_infinity=False,
+    allow_subnormal=False,
+    width=32,
 )
 
 

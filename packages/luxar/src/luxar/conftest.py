@@ -6,8 +6,9 @@ before every test in the package. Tests using `np.random.*` (without an
 explicit `default_rng(seed)`) inherit determinism for free. Tests that
 already create their own seeded `default_rng` are unaffected.
 
-Also pins zarr's ambient default format to whatever Luxar writes for the whole
-session (see ``_zarr_format_follows_luxar``), sets ``LUXAR_CPU_THREADS=0`` so
+Also checks that test modules leave subnormal arithmetic enabled, pins zarr's
+ambient default format to whatever Luxar writes for the whole session (see
+``_zarr_format_follows_luxar``), sets ``LUXAR_CPU_THREADS=0`` so
 the CLI's automatic CPU thread widening never overrides the test pin, clears the CLI traceback opt-in
 before each test, and holds a few small shared test helpers:
 ``confine_temp_dirs`` isolates in-process temporary files,
@@ -24,14 +25,16 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 import tempfile
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Generator, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any, NamedTuple
 
 import numpy as np
 import pytest
 import zarr
+from pluggy import Result
 
 # Keep the hatch single-thread pin in force for CLI-level tests: `luxar gsplat
 # fit`/`cal` otherwise widen torch's intra-op threads on CPU (see
@@ -110,6 +113,90 @@ def _seed_numpy_global_rng() -> None:
     `np.random.randn`, etc.).
     """
     np.random.seed(0xC0FFEE)
+
+
+def _subnormal_arithmetic_works() -> bool:
+    """Detect host FTZ or DAZ without depending on a platform-specific MXCSR API."""
+    subnormal = float.fromhex("0x0.0000000000001p-1022")
+    return subnormal * 1.0 != 0.0
+
+
+def _restore_subnormal_arithmetic() -> bool:
+    """Clear a detected leak when torch's process-wide toggle is available."""
+    if "torch" in sys.modules:
+        import torch
+
+        torch.set_flush_denormal(False)
+    return _subnormal_arithmetic_works()
+
+
+_unrestored_ftz_reported = False
+_pending_collect_ftz: dict[int, str] = {}
+
+
+def pytest_sessionstart() -> None:
+    """Catch FTZ/DAZ inherited from plugins or conftest imports before collection."""
+    if not _subnormal_arithmetic_works():
+        pytest.exit("FTZ/DAZ enabled before test session", returncode=1)
+
+
+def pytest_collectstart(collector: pytest.Collector) -> None:
+    """Catch FTZ enabled while pytest loads a conftest or plugin for a node."""
+    global _unrestored_ftz_reported
+    if _subnormal_arithmetic_works():
+        _unrestored_ftz_reported = False
+    elif not _unrestored_ftz_reported:
+        _pending_collect_ftz[id(collector)] = (
+            f"FTZ/DAZ enabled while loading conftest/plugins for {collector.nodeid}"
+        )
+        _unrestored_ftz_reported = not _restore_subnormal_arithmetic()
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_make_collect_report(
+    collector: pytest.Collector,
+) -> Generator[None, Result[pytest.CollectReport], None]:
+    """Attribute collection-time FTZ/DAZ changes to the active collector."""
+    global _unrestored_ftz_reported
+    before = _subnormal_arithmetic_works()
+    if before:
+        _unrestored_ftz_reported = False
+    outcome = yield
+    message = _pending_collect_ftz.pop(id(collector), None)
+    if (
+        message is None
+        and before
+        and not _subnormal_arithmetic_works()
+        and not _unrestored_ftz_reported
+    ):
+        _unrestored_ftz_reported = not _restore_subnormal_arithmetic()
+        message = f"FTZ/DAZ enabled while importing {collector.nodeid}"
+    if message is not None:
+        report = outcome.get_result()
+        report.outcome = "failed"
+        report.longrepr = message
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _guard_subnormal_arithmetic(request: pytest.FixtureRequest) -> Iterator[None]:
+    """Check runtime changes in ``luxar`` package tests after collection.
+
+    This conftest does not cover ``scripts/tests`` or other external test trees.
+    """
+    global _unrestored_ftz_reported
+    before = _subnormal_arithmetic_works()
+    if before:
+        _unrestored_ftz_reported = False
+    elif not _unrestored_ftz_reported:
+        _unrestored_ftz_reported = not _restore_subnormal_arithmetic()
+        pytest.fail(
+            f"FTZ/DAZ enabled outside a test module, first seen before {request.node.nodeid}",
+            pytrace=False,
+        )
+    yield
+    if before and not _subnormal_arithmetic_works():
+        _unrestored_ftz_reported = not _restore_subnormal_arithmetic()
+        pytest.fail(f"FTZ/DAZ enabled by {request.node.nodeid}", pytrace=False)
 
 
 @pytest.fixture(autouse=True)

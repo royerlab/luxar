@@ -41,10 +41,6 @@ import { showToast } from './toast';
  */
 export type {
   RecordingMode,
-  VideoResolution,
-  OutputFormat,
-  VideoCodecOption,
-  VideoQuality,
   PanelStates,
   RecordingOptions,
   AudioCapturePort,

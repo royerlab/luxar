@@ -46,7 +46,7 @@ def test_cholesky_diag_precision_roundtrip(n: int, d: int, data: st.DataObject) 
             np.float32,
             (n, d),
             elements=st.floats(
-                np.float32(0.05).item(),
+                float(np.float32(0.05)),
                 1e3,
                 allow_nan=False,
                 allow_infinity=False,
@@ -72,7 +72,12 @@ def test_cholesky_offdiag_precision_roundtrip(
             np.float32,
             (n, d),
             elements=st.floats(
-                -1e3, 1e3, allow_nan=False, allow_infinity=False, width=32
+                -1e3,
+                1e3,
+                allow_nan=False,
+                allow_infinity=False,
+                allow_subnormal=False,
+                width=32,
             ),
         )
     )

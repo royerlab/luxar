@@ -167,8 +167,9 @@ dev = [
     # ratchets fingerprint Ruff's resolved settings. Even a patch release can
     # change that output and turn CI red on an unrelated PR.
     # Keep in lockstep with `.pre-commit-config.yaml`'s ruff-pre-commit `rev`,
-    # or the hook and the gate disagree about the same file.
-    "ruff==0.17.7",
+    # or the hook and the gate disagree about the same file. Guarded by
+    # scripts/tests/test_ruff_hook_version.py.
+    "ruff==0.17.8",
     # Pinned because mypy's bundled typeshed defines what all three typing gates
     # accept; a new minor can otherwise turn an unrelated change red. The floor
     # must include Python 3.14's stdlib types.
@@ -183,7 +184,7 @@ dev = [
     # needs rustc >= 1.94, but upstream backfilled the 3.16 and 3.17 wheels on
     # 2026-09-11. Version 3.18 shipped the missing standard CPython 3.14 macOS
     # wheels. The ceiling remains a review guard rather than a wheel fix.
-    "grimp<3.21",
+    "grimp<3.22",
 ]
 io = [
     "tifffile>=2023.1.0",
