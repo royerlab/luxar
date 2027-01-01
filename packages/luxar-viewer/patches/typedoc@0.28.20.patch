@@ -1,8 +1,8 @@
 diff --git a/dist/node-utils.js b/dist/node-utils.js
-index 96a483d44c9ca066a5128dc40abcffdb8a3aee4b..2933f83728cda774abb9302085640ab7e845ef04 100644
+index 96a483d44c9ca066a5128dc40abcffdb8a3aee4b..29f715a94321d29e68686fd013dff6b91135e67c 100644
 --- a/dist/node-utils.js
 +++ b/dist/node-utils.js
-@@ -325,12 +325,8 @@ function glob(pattern, root, options = {}) {
+@@ -325,12 +325,9 @@ function glob(pattern, root, options = {}) {
        if (childPath[childPath.length - 1] === "node_modules" && !shouldIncludeNodeModules) {
          return false;
        }
@@ -13,6 +13,7 @@ index 96a483d44c9ca066a5128dc40abcffdb8a3aee4b..2933f83728cda774abb9302085640ab7
 -        true
 -      ));
 +      const match = mini.match(childPath.join("/"), true);
++      // match() applies negate; undo it to preserve matchOne's raw row result.
 +      return mini.negate ? !match : match;
      },
      matchDirectories: options.includeDirectories,

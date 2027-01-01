@@ -19,7 +19,7 @@ overrides:
 
 patchedDependencies:
   typedoc@0.28.20:
-    hash: 040b271e2857a2c820214fca6f7d84dbe5f38ef9942180027efe526422c16fb9
+    hash: f70bcb22fbf25442b0da5aa8daaec6eab6d6585163b0a5afab3c62cdba234139
     path: patches/typedoc@0.28.20.patch
 
 importers:
@@ -98,7 +98,7 @@ importers:
         version: 4.23.16
       typedoc:
         specifier: ^0.28.20
-        version: 0.28.20(patch_hash=040b271e2857a2c820214fca6f7d84dbe5f38ef9942180027efe526422c16fb9)(typescript@5.9.3)
+        version: 0.28.20(patch_hash=f70bcb22fbf25442b0da5aa8daaec6eab6d6585163b0a5afab3c62cdba234139)(typescript@5.9.3)
       typescript:
         specifier: ~5.9.3
         version: 5.9.3
@@ -3454,7 +3454,7 @@ snapshots:
     dependencies:
       prelude-ls: 1.2.1
 
-  typedoc@0.28.20(patch_hash=040b271e2857a2c820214fca6f7d84dbe5f38ef9942180027efe526422c16fb9)(typescript@5.9.3):
+  typedoc@0.28.20(patch_hash=f70bcb22fbf25442b0da5aa8daaec6eab6d6585163b0a5afab3c62cdba234139)(typescript@5.9.3):
     dependencies:
       '@gerrit0/mini-shiki': 3.23.0
       lunr: 2.3.9
