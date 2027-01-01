@@ -1,0 +1,19 @@
+diff --git a/dist/node-utils.js b/dist/node-utils.js
+index 96a483d44c9ca066a5128dc40abcffdb8a3aee4b..2933f83728cda774abb9302085640ab7e845ef04 100644
+--- a/dist/node-utils.js
++++ b/dist/node-utils.js
+@@ -325,12 +325,8 @@ function glob(pattern, root, options = {}) {
+       if (childPath[childPath.length - 1] === "node_modules" && !shouldIncludeNodeModules) {
+         return false;
+       }
+-      return mini.set.some((row) => mini.matchOne(
+-        childPath,
+-        row,
+-        /* partial */
+-        true
+-      ));
++      const match = mini.match(childPath.join("/"), true);
++      return mini.negate ? !match : match;
+     },
+     matchDirectories: options.includeDirectories,
+     followSymlinks: options.followSymlinks
