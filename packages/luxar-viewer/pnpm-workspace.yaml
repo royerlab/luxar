@@ -24,8 +24,18 @@ overrides:
   esbuild@>=0.17.0 <0.28.1: '>=0.28.1'
   form-data@>=4.0.0 <4.0.6: '>=4.0.6'
   linkify-it@<=5.0.0: '>=5.0.1'
-  markdown-it@<=14.1.1: '>=14.2.0'
+  markdown-it@<14.3.3: '>=14.3.3 <15.0.0'
+  # Covers TypeDoc's minimatch 10 and eslint's old 11.0.x range. TypeDoc is
+  # the only 10.x consumer here; check new 10.x consumers before retaining
+  # this cross-major override.
+  minimatch@>=10.0.0 <11.0.25: '>=11.0.25 <12.0.0'
+  parse5@>=8.0.0 <8.1.1: '>=8.1.1 <9.0.0'
   js-yaml@>=4.0.0 <=4.1.1: '>=4.2.0 <5.0.0'
   undici@>=8.0.0 <8.10.2: '>=8.10.2'
   source-map-js@>=1.0.0 <1.2.2: '>=1.2.2'
-  minimatch@>=11.0.0 <11.0.25: '>=11.0.25 <12.0.0'
+
+# TypeDoc 0.28.20 calls matchOne, which minimatch 11 no longer exposes.
+# On a TypeDoc bump, re-key this glob-traversal patch with pnpm patch / patch-commit;
+# delete it once TypeDoc itself depends on minimatch 11.
+patchedDependencies:
+  typedoc@0.28.20: patches/typedoc@0.28.20.patch
